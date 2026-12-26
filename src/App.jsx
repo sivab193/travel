@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import FlatMap from "./components/flat/FlatMap.jsx";
 import Globe from "./components/globe/Globe.jsx";
 import DetailPanel from "./components/ui/DetailPanel.jsx";
@@ -12,9 +12,23 @@ import {
   STATUS_IDS, byPlace, emptyDoc, legsOf, locationOf, newId,
 } from "./travelData.js";
 
+/** Can this browser draw the globe at all? Without WebGL the 3D view throws
+ * on mount and, before this check, took the whole app down to a blank page. */
+function hasWebGL() {
+  try {
+    const c = document.createElement("canvas");
+    return Boolean(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
-  const [doc, setDoc] = useState(() => load() ?? emptyDoc());
-  const [view, setView] = useState("globe");
+  // Read storage once: the first-run check below used to parse it a second time.
+  const [initial] = useState(() => load());
+  const [doc, setDoc] = useState(() => initial ?? emptyDoc());
+  const [canGlobe, setCanGlobe] = useState(hasWebGL);
+  const [view, setView] = useState(() => (canGlobe ? "globe" : "flat"));
   const [selected, setSelected] = useState(null);
   const [hovered, setHovered] = useState(null);
   const [hoverAt, setHoverAt] = useState(null);
@@ -24,7 +38,7 @@ export default function App() {
   const [showArcs, setShowArcs] = useState(true);
   const [askName, setAskName] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  const firstRun = useRef(!load());
+  const firstRun = useRef(!initial);
 
   const theme = doc.settings.theme;
   const palette = useMemo(() => paletteOf(theme), [theme]);
@@ -139,13 +153,13 @@ export default function App() {
   useEffect(() => {
     const key = (e) => {
       if (e.key === "Escape") setSelected(null);
-      if (e.key === "g" && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) {
+      if (e.key === "g" && canGlobe && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) {
         setView((v) => (v === "globe" ? "flat" : "globe"));
       }
     };
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
-  }, []);
+  }, [canGlobe]);
 
   const mapProps = {
     palette, colorFor, features, legs, pins, selected, hovered, showArcs, focus,
@@ -155,7 +169,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="brand">
+      <a className="brand" href="/" title="About Passport and the reel engine">
         <svg className="brand__mark" viewBox="0 0 64 64" aria-hidden>
           <circle cx="32" cy="32" r="26" fill="none" stroke="var(--accent)" strokeWidth="3" />
           <ellipse cx="32" cy="32" rx="11" ry="26" fill="none" stroke="var(--accent)" strokeWidth="2.5" />
@@ -163,11 +177,16 @@ export default function App() {
         </svg>
         <span className="brand__name">Passport</span>
         <span className="brand__sub">{marked.size || ""}</span>
-      </header>
+      </a>
 
       <div className="toolbar">
         <div className="segmented">
-          <button aria-pressed={view === "globe"} onClick={() => setView("globe")} title="Globe view (G)">
+          <button
+            aria-pressed={view === "globe"}
+            onClick={() => setView("globe")}
+            disabled={!canGlobe}
+            title={canGlobe ? "Globe view (G)" : "The globe needs WebGL, which this browser has turned off"}
+          >
             ◐ Globe
           </button>
           <button aria-pressed={view === "flat"} onClick={() => setView("flat")} title="Flat map (G)">
@@ -214,7 +233,16 @@ export default function App() {
       />
 
       <main className="stage">
-        {view === "globe" ? <Globe key="globe" {...mapProps} /> : <FlatMap key="flat" {...mapProps} />}
+        <MapBoundary
+          key={view}
+          onError={() => {
+            // A globe that fails mid-session (lost GPU context, driver bug)
+            // drops to the flat map instead of blanking the page.
+            if (view === "globe") { setCanGlobe(false); setView("flat"); }
+          }}
+        >
+          {view === "globe" ? <Globe {...mapProps} /> : <FlatMap {...mapProps} />}
+        </MapBoundary>
 
         {hovered && hoverAt && hovered !== selected && (
           <div className="hovercard" style={{ left: hoverAt.x, top: hoverAt.y }}>
@@ -289,6 +317,25 @@ export default function App() {
       )}
     </div>
   );
+}
+
+class MapBoundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(error) {
+    console.error("map view failed", error);
+    this.props.onError?.(error);
+  }
+  render() {
+    if (this.state.failed) {
+      return (
+        <div className="stage__error" role="alert">
+          This view couldn't be drawn in this browser. Your passport is safe in storage.
+        </div>
+      );
+    }
+    return this.props.children;
+  }
 }
 
 function NameModal({ doc, onDone, onSkip }) {

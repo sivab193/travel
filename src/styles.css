@@ -676,3 +676,30 @@ button { cursor: pointer; }
   border-radius: var(--radius-sm);
   padding: 8px 10px;
 }
+
+/* ---------------------------------------------------------------- boot + fallbacks */
+
+.boot {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: var(--inkDim);
+  font-size: 14px;
+}
+
+.stage__error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  color: var(--inkDim);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+a.brand { color: inherit; text-decoration: none; }
+a.brand:hover .brand__name { color: var(--accent); }
+.segmented button:disabled { opacity: 0.4; cursor: not-allowed; }
+

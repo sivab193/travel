@@ -1,5 +1,6 @@
 import { STATUSES, STATUS_IDS, continentBreakdown, stats } from "../../travelData.js";
 import { COUNTRIES, flagOf, regionName } from "../../regions.js";
+import SiteFooter from "./SiteFooter.jsx";
 import Wrapped from "./Wrapped.jsx";
 
 /** Distances get long fast, so round hard — but never so hard it reads "15kkm". */
@@ -112,6 +113,10 @@ export default function Rail({ doc, palette, filters, onToggleFilter, onPick, on
           </p>
         </section>
       )}
+
+      <div style={{ padding: "0 18px 12px", marginTop: "auto" }}>
+        <SiteFooter compact />
+      </div>
     </aside>
   );
 }

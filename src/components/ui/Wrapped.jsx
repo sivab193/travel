@@ -1,10 +1,7 @@
 import { useRef, useState } from "react";
-import promptDoc from "../../../video/PROMPT.md?raw";
+import { REEL_PROMPT, TRIPS_PROMPT, copyText } from "../../prompts.js";
+import { regionName } from "../../regions.js";
 import { download, parseFile, suggestFilename, toFile } from "../../storage.js";
-
-// The copyable prompt lives in video/PROMPT.md as the single source of
-// truth; the site extracts its fenced block so the two can never drift.
-const AGENT_PROMPT = promptDoc.match(/```text\n([\s\S]*?)\n```/)?.[1] ?? "";
 
 const STATS = [
   ["104,592 km", "travelled in 2026"],
@@ -23,26 +20,19 @@ const STATS = [
  * is where a newcomer looks for them.
  */
 export default function Wrapped({ doc, onImport }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState(null);
   const [notice, setNotice] = useState(null);
   const fileRef = useRef(null);
 
-  const copyPrompt = async () => {
-    try {
-      await navigator.clipboard.writeText(AGENT_PROMPT);
-    } catch {
-      // Clipboard API needs a secure context + permission; fall back to
-      // the old selection trick so the button still works everywhere.
-      const ta = document.createElement("textarea");
-      ta.value = AGENT_PROMPT;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      ta.remove();
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+  const copyPrompt = async (which) => {
+    const ok = await copyText(which === "trips" ? TRIPS_PROMPT : REEL_PROMPT);
+    setCopied(ok ? which : `${which}-failed`);
+    setTimeout(() => setCopied(null), 2500);
   };
+  const label = (which, idle) =>
+    copied === which ? "✓ Copied — paste it to your agent"
+      : copied === `${which}-failed` ? "Couldn't copy — see the prompt on GitHub"
+        : idle;
 
   const importFile = async (file) => {
     if (!file) return;
@@ -54,6 +44,10 @@ export default function Wrapped({ doc, onImport }) {
       onImport(imported);
       const bits = [`Imported ${report.visits} visits.`];
       if (report.merged) bits.push(`${report.merged} duplicate(s) merged.`);
+      // A guessed match is never silent (AGENTS.md): say what each name was read as.
+      if (report.resolved.length) {
+        bits.push(`Read ${report.resolved.map((r) => `"${r.from}" as ${regionName(r.to)}`).join(", ")}.`);
+      }
       if (report.unmatched.length) bits.push(`Couldn't place: ${report.unmatched.join(", ")}.`);
       bits.push(...report.notes);
       setNotice(bits.join(" "));
@@ -83,7 +77,8 @@ export default function Wrapped({ doc, onImport }) {
         Mark everywhere you've lived, visited, transited or want to go —
         with dates and how you got there. It all stays in this browser,
         no account, nothing uploaded. Export a <code>.travel</code> file
-        to keep or move it.
+        to keep or move it. Or let an AI agent write that file from your
+        trip list, then import it.
       </p>
       <div className="wrapped__row">
         <button
@@ -95,6 +90,9 @@ export default function Wrapped({ doc, onImport }) {
         </button>
         <button className="btn" onClick={() => fileRef.current?.click()}>
           ↑ Import
+        </button>
+        <button className="btn" onClick={() => copyPrompt("trips")} title="Copy a prompt that has an AI agent write your .travel file">
+          {label("trips", "⧉ Agent prompt")}
         </button>
         <input
           ref={fileRef}
@@ -113,8 +111,8 @@ export default function Wrapped({ doc, onImport }) {
         renders your own animation. Contributions welcome.
       </p>
       <div className="wrapped__row">
-        <button className="btn btn--primary" onClick={copyPrompt}>
-          {copied ? "✓ Copied — paste it to your agent" : "⧉ Copy agent prompt"}
+        <button className="btn btn--primary" onClick={() => copyPrompt("reel")}>
+          {label("reel", "⧉ Copy agent prompt")}
         </button>
         <a
           className="btn"

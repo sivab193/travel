@@ -9,6 +9,7 @@ import { build } from "esbuild";
 import assert from "node:assert/strict";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 
@@ -263,6 +264,23 @@ check("merging duplicates keeps the stronger status and unique ids", () => {
   assert.equal(doc.visits[0].status, "visited", "a merge must not downgrade visited to wishlist");
   assert.equal(doc.visits[0].mode, "train");
   assert.notEqual(doc.visits[0].id, doc.visits[1].id, "visit ids must stay unique");
+});
+
+check("each agent prompt file has exactly one copyable text block", () => {
+  for (const file of ["video/PROMPT.md", "prompts/log-trips.md"]) {
+    const doc = readFileSync(join(root, file), "utf8");
+    assert.equal(doc.match(/```text\n/g)?.length, 1, `${file} must hold one \`\`\`text block`);
+  }
+});
+
+check("the example in the trips prompt imports cleanly", () => {
+  const doc = readFileSync(join(root, "prompts/log-trips.md"), "utf8");
+  const example = doc.slice(doc.indexOf("shaped like this:") + 17, doc.indexOf("Rules:")).trim();
+  const { doc: imported, report } = storage.normalizeImport(JSON.parse(example));
+  assert.equal(imported.visits.length, 1);
+  assert.equal(imported.visits[0].place, "JP");
+  assert.equal(imported.visits[0].tripId, "t_1");
+  assert.deepEqual(report.unmatched, []);
 });
 
 await rm(dir, { recursive: true, force: true });

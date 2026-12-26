@@ -1,0 +1,27 @@
+# Test and build every push and pull request. Deploying is Cloudflare's job:
+# the repo is connected to the "travel" Worker with Workers Builds, which
+# builds and deploys main to travel.siv19.dev on its own (see README,
+# "Deploying"). This workflow deliberately never deploys, so a merge can't
+# deploy twice.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

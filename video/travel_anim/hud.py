@@ -1,21 +1,49 @@
 """HUD: hook, cumulative counter, per-leg card, finale. Numbers come from config."""
-import os
+import os, sys
 from PIL import ImageDraw, ImageFont
 
 from .geo import ease_in_out
 
 WHITE = (255, 255, 255); MUTED = (170, 185, 210); AMBER = (250, 204, 21)
 MODE_LABEL = {"flight": "FLIGHT", "road": "ROAD", "car": "CAR", "bus": "BUS", "train": "TRAIN"}
-FONT_PATH = os.path.expanduser("~/.fonts/Inter-Variable.ttf")
+_HERE = os.path.dirname(os.path.abspath(__file__))
+# First hit wins. fetch_assets.py drops Inter into video/data/fonts/; the
+# ~/.fonts path is where the engine was first developed. The system fonts
+# are a fallback so a fresh clone renders instead of crashing.
+FONT_CANDIDATES = [
+    os.environ.get("TRAVEL_ANIM_FONT", ""),
+    os.path.join(_HERE, "..", "data", "fonts", "InterVariable.ttf"),
+    os.path.expanduser("~/.fonts/Inter-Variable.ttf"),
+    os.path.expanduser("~/.fonts/InterVariable.ttf"),
+    "/usr/share/fonts/truetype/inter/InterVariable.ttf",
+    "/usr/share/fonts/opentype/inter/Inter-Bold.otf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "/Library/Fonts/Arial Bold.ttf",
+    "C:/Windows/Fonts/arialbd.ttf",
+]
+
+
+def find_font():
+    for path in FONT_CANDIDATES:
+        if path and os.path.exists(path):
+            return path
+    return None
 
 
 def make_font_fn():
     cache = {}
+    path = find_font()
+    if path is None:
+        raise SystemExit("no usable font found; run python3 video/tools/fetch_assets.py "
+                         "or set TRAVEL_ANIM_FONT=/path/to/font.ttf")
+    if "Inter" not in os.path.basename(path) or "Variable" not in os.path.basename(path):
+        print(f"note: Inter Variable not found, using {path} "
+              "(run video/tools/fetch_assets.py for the intended look)", file=sys.stderr)
 
     def font(size, weight=600):
         key = (size, weight)
         if key not in cache:
-            f = ImageFont.truetype(FONT_PATH, size)
+            f = ImageFont.truetype(path, size)
             try:
                 f.set_variation_by_axes([min(size, 32), weight])
             except Exception:
@@ -23,6 +51,16 @@ def make_font_fn():
             cache[key] = f
         return cache[key]
     return font
+
+
+def places_count(cfg):
+    """The PLACES stat. An explicit "places_count" in the config wins (you
+    decide what counts, e.g. whether a layover airport is a place); otherwise
+    every place a leg touches, minus places marked "transit": true."""
+    if isinstance(cfg.get("places_count"), int):
+        return cfg["places_count"]
+    used = {name for leg in cfg["legs"] for name in (leg["from"], leg["to"])}
+    return sum(1 for name in used if not cfg["places"].get(name, {}).get("transit"))
 
 
 class Hud:
@@ -33,7 +71,7 @@ class Hud:
         self.total, self.by_mode = totals
         self.font = font_fn
         legs = cfg["legs"]
-        self.stats = [("40", "PLACES"),
+        self.stats = [(str(places_count(cfg)), "PLACES"),
                       (str(sum(1 for l in legs if l["mode"] == "flight")), "FLIGHTS"),
                       (str(sum(1 for l in legs if l["mode"] in ("road", "car", "bus"))), "DRIVES"),
                       (str(sum(1 for l in legs if l["mode"] == "train")), "TRAINS")]
