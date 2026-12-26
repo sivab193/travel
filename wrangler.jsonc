@@ -2,11 +2,19 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "travel",
   "compatibility_date": "2026-01-01",
+  // Serve the site on travel.siv19.dev. wrangler deploy attaches the custom
+  // domain (and its DNS record and certificate) when the siv19.dev zone is in
+  // the same Cloudflare account. workers.dev stays on as a fallback URL.
+  "routes": [
+    { "pattern": "travel.siv19.dev", "custom_domain": true }
+  ],
+  "workers_dev": true,
   "assets": {
     "directory": "./dist",
-    // The assets router serves index.html for unknown paths. Do NOT also add a
-    // _redirects file — layering /* -> /index.html on top of this is rejected
-    // as an infinite loop.
+    // The assets router serves index.html for unknown paths, which is how
+    // /passport reaches the app. Do NOT also add a _redirects file —
+    // layering /* -> /index.html on top of this is rejected as an infinite
+    // loop.
     "not_found_handling": "single-page-application"
   }
 }

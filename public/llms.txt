@@ -1,0 +1,33 @@
+# Passport and travel_anim (travel.siv19.dev)
+
+> A private, browser-only travel tracker (Passport) and an open-source
+> Python engine (travel_anim) that renders a Travel Wrapped style reel:
+> satellite globe, real road routes, every layover. Code:
+> https://github.com/sivab193/travel
+
+Read AGENTS.md in the repo first; it lists the invariants.
+
+## If your user wants their own reel
+
+Follow video/PROMPT.md:
+https://github.com/sivab193/travel/blob/main/video/PROMPT.md
+Clone the repo, write video/configs/<name>.json from their trips (every
+layover is its own flight leg, real driving distances, mark anything
+unsure "pending": true), run --dry-run and show them the totals, look at
+--test-frames, then render. Output is a silent 1080x1920 MP4. Never post
+it anywhere; hand the file to your user.
+
+## If your user wants their trips in Passport
+
+Follow prompts/log-trips.md:
+https://github.com/sivab193/travel/blob/main/prompts/log-trips.md
+Write a .travel JSON file (format documented at
+https://github.com/sivab193/travel#data-model) using ISO codes for
+places. Your user imports it at https://travel.siv19.dev/passport with
+the Import button. Passport has no server or API: nothing can be written
+to someone's passport except by them importing a file in their browser.
+
+## Pages
+
+- https://travel.siv19.dev/ : what this is, the reel, the prompts
+- https://travel.siv19.dev/passport : the tracker (local storage only)

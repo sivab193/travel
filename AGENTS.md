@@ -9,6 +9,8 @@ first; it is the map. Human-facing docs are in `README.md` (app) and
 
 ```
 src/                  web app (React 19 + Vite + three.js, no backend)
+  main.jsx            "/" landing page, "/passport" app
+  landing/            landing page + its CSS
   App.jsx             state, mutations, selection
   regions.js          ISO registry, lookup, name resolution, flags
   travelData.js       statuses, modes, ordering, geography, derived stats
@@ -35,7 +37,7 @@ video/                travel_anim engine (Python 3.10+, numpy, Pillow, ffmpeg)
 ```bash
 npm install            # Node 20.19+ (.node-version pins 22)
 npm start              # dev server, http://localhost:5173
-npm test               # 20 smoke checks (scripts/smoke.mjs)
+npm test               # 22 smoke checks (scripts/smoke.mjs)
 npm run build          # production build -> dist/
 npm run geo            # regenerate src/data/ from Natural Earth (network)
 
@@ -49,7 +51,16 @@ npm run video:test     # engine smoke test
 
 - **No backend, no third-party requests.** The app must work offline from
   its own origin. Geometry is committed; `npm run build` never touches the
-  network. Do not add analytics, CDNs, or remote fonts.
+  network. Do not add analytics, CDNs, or remote fonts (Geist is bundled
+  from npm). The one exception is the landing page's Instagram reel, which
+  loads only after the visitor presses play.
+- **Two pages, one entry.** `src/main.jsx` sends `/passport` to the app
+  (lazy chunk with three.js) and everything else to the landing page.
+- **Prompts have one source.** `video/PROMPT.md` and
+  `prompts/log-trips.md` each hold one fenced `text` block; the site copies
+  that block, so edit the markdown, not the component.
+- **Deploys go through CI.** Pushing to `main` deploys travel.siv19.dev via
+  `.github/workflows/deploy.yml`; keep `npm test` and `npm run build` green.
 - **ISO codes are the contract.** Places are `JP` / `IN-KL` / `US-CA`
   everywhere: storage, `.travel` files, URLs. Never key data by name.
 - **One import door.** All untrusted data (file, AI, bridge) goes through

@@ -9,6 +9,12 @@ never leaves your machine — nothing is uploaded, nothing is stored by anyone
 else, and the app makes no third-party requests at all. Even the map geometry is
 committed into the repo and served from its own origin.
 
+Live at **[travel.siv19.dev](https://travel.siv19.dev)**: `/` explains the
+project and plays the 2026 Travel Wrapped reel, `/passport` is the app, and
+[`/llms.txt`](public/llms.txt) points AI agents at the right instructions. The
+reel is an Instagram embed that loads only when a visitor presses play, so the
+landing page makes no third-party request until then.
+
 ## Running it
 
 You need [Node.js](https://nodejs.org) 20.19 or newer.
@@ -19,7 +25,7 @@ npm start
 ```
 
 That's the whole thing — one command, one process. It opens
-**http://localhost:5173**.
+**http://localhost:5173** (the landing page; the app is at `/passport`).
 
 ## What you can do today
 
@@ -49,9 +55,11 @@ That's the whole thing — one command, one process. It opens
 
 ### Not built yet
 
-The plan runs to six phases; this is the first three. Still to come: `.travel`
-and CSV export/import, the *Build with AI* flow, and the passport-stamp
-view. The animated journey exists as an offline video engine (below); it
+The plan runs to six phases; this is the first three. `.travel` export and
+import are in the rail, and *Build with AI* works through a copyable prompt
+([`prompts/log-trips.md`](prompts/log-trips.md)) that has any agent write a
+`.travel` file to import. Still to come: CSV import, an in-app AI flow, and the
+passport-stamp view. The animated journey exists as an offline video engine (below); it
 just isn't wired into the web UI yet. The data layer underneath them is
 already written and tested — `storage.js` normalizes imports today, it just has
 no UI hanging off it yet.
@@ -128,7 +136,7 @@ To add another country's states, put its code in `SUBDIVIDED` in
 node scripts/smoke.mjs
 ```
 
-20 checks over the region registry, the geography maths, the domain logic and
+22 checks over the region registry, the geography maths, the domain logic and
 the import normalizer — including a hostile-document case and a full
 export/import round trip. They bundle the real modules with esbuild rather than
 mocking them.
@@ -173,14 +181,27 @@ your video.
 ## Deploying
 
 A static site: `npm run build` emits `dist/`. It ships configured for
-**Cloudflare Workers** static assets ([`wrangler.jsonc`](wrangler.jsonc)):
+**Cloudflare Workers** static assets ([`wrangler.jsonc`](wrangler.jsonc)),
+served on the `travel.siv19.dev` custom domain.
+
+**Automatic:** [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)
+tests and builds every push and pull request, and deploys `main`. It needs two
+repository secrets (Settings → Secrets and variables → Actions):
+`CLOUDFLARE_API_TOKEN` (an API token from the "Edit Cloudflare Workers"
+template, with Zone Read on `siv19.dev`) and `CLOUDFLARE_ACCOUNT_ID`.
+
+**By hand:**
 
 ```bash
+npx wrangler login     # once
 npm run deploy
 ```
 
-Two things that are easy to get wrong:
+Three things that are easy to get wrong:
 
+- **The custom domain lives in `wrangler.jsonc`.** If `travel.siv19.dev` is
+  already attached to another Worker or a Pages project, remove it there first,
+  or the deploy stops with "already in use".
 - **Node must be 20.19+.** `.node-version` pins it to 22, which Cloudflare reads
   automatically.
 - **Do not add a `_redirects` file.** The Workers assets router already serves
@@ -192,6 +213,9 @@ Two things that are easy to get wrong:
 
 ```
 src/
+  main.jsx             routes "/" to the landing page, "/passport" to the app
+  landing/             landing page (styled after music.siv19.dev)
+  prompts.js           the copyable agent prompts, read from the .md files
   App.jsx              state, mutations, which place is selected
   regions.js           the ISO registry, lookup, name resolution, flags
   travelData.js        statuses, modes, ordering, geography, derived stats
@@ -206,6 +230,9 @@ src/
 scripts/
   build-geo.mjs        Natural Earth -> committed TopoJSON + registry
   smoke.mjs            headless checks over the pure modules
+prompts/log-trips.md   agent prompt: trip list -> .travel file
+public/llms.txt        what an AI agent visiting the site should read
 video/                 travel_anim video engine (Python) + route configs
+.github/workflows/     test, build, deploy to Cloudflare Workers
 AGENTS.md              repo map and invariants, for AI agents and humans
 ```

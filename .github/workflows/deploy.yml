@@ -1,0 +1,63 @@
+# Test and build every push and pull request; deploy main to Cloudflare
+# Workers (travel.siv19.dev). The deploy job needs two repository secrets:
+#   CLOUDFLARE_API_TOKEN   token with "Edit Cloudflare Workers" permissions
+#                          (Workers Scripts: Edit, Workers Routes: Edit, and
+#                          Zone: Read on siv19.dev for the custom domain)
+#   CLOUDFLARE_ACCOUNT_ID  the account that owns the siv19.dev zone
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 3
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://travel.siv19.dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      # Uses the wrangler pinned in package-lock.json, and wrangler.jsonc for
+      # the worker name and the travel.siv19.dev custom domain.
+      - run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
