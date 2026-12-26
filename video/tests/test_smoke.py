@@ -26,5 +26,26 @@ def test_engine_dry():
     img = eng.render_frame(fr)
     assert img.size == (1080, 1920)
 
+def test_places_count():
+    from travel_anim.hud import places_count
+    cfg = {"places": {"A": {}, "B": {"transit": True}, "C": {}, "D": {}},
+           "legs": [{"from": "A", "to": "B"}, {"from": "B", "to": "C"}]}
+    assert places_count(cfg) == 2            # D is unused, B is a layover
+    assert places_count({**cfg, "places_count": 7}) == 7
+
+
+def test_passport_names_unique():
+    import json
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import passport_to_video as bridge
+    regions = json.load(open(os.path.join(ROOT, "..", "src", "data", "regions.json")))
+    doc = {"visits": [
+        {"place": "GE", "year": 2024, "month": 1, "status": "visited", "mode": "flight"},
+        {"place": "US-GA", "year": 2024, "month": 2, "status": "visited", "mode": "flight"}]}
+    cfg, _ = bridge.convert(doc, regions)
+    assert len(cfg["places"]) == 2 and len(cfg["legs"]) == 1
+
+
 if __name__ == "__main__":
-    test_geo(); test_engine_dry(); print("smoke ok")
+    test_geo(); test_places_count(); test_passport_names_unique(); test_engine_dry()
+    print("smoke ok")

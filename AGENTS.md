@@ -78,8 +78,12 @@ section plus `video/README.md` is the procedure.
    `places` with lat/lon/country, `legs` with from/to/mode/km/pending), or
    convert a Passport export:
    `python3 video/tools/passport_to_video.py mine.travel -o video/configs/mine.json`
-   (asset paths in a config are relative to the config's directory — keep
+   (asset paths in a config resolve from `video/` when the config sits in
+   `video/configs/`, otherwise from the config's own directory — keep
    configs in `video/configs/`).
+   `--dry-run` needs no assets; frames and renders need the earth texture
+   and (for the intended look) Inter, both fetched by
+   `python3 video/tools/fetch_assets.py`.
 2. `--dry-run` to check legs/totals/route coverage, `--test-frames` and
    actually look at the frames, then render. Full render streams frames to
    ffmpeg; expect minutes, not seconds. Output is silent by design —

@@ -88,6 +88,9 @@ Copy `configs/sivaganesh-2026.json` and edit:
   "finale_tagline": "One year. Three countries. Barely travelled, apparently.",
   "finale_url": "travel.siv19.dev",   // optional; shown as "Try it: <url>"
                                       // pill during the --finale-hold end card
+  "places_count": 40,                 // optional; the PLACES stat. Without it,
+                                      // every place a leg touches counts,
+                                      // except places with "transit": true
   "places": { "Hosur": {"lat": 12.74, "lon": 77.83}, "...": {} },
   "legs": [
     {"from": "Hosur", "to": "Chennai", "mode": "bus", "km": 314, "pending": false}
@@ -106,6 +109,8 @@ Modes: `flight`, `car`, `bus`, `road` (unknown vehicle, car sprite),
 `train`. `km` drives the counter/finale (geometry is visual; distances
 stay whatever the config says — e.g. layover-inclusive flight km).
 `pending: true` shows the amber PENDING pill on the leg card.
+Mark a layover airport `"transit": true` in `places` to keep it out of
+the PLACES stat, or set `places_count` to decide the number yourself.
 Totals and mode bars are computed from legs, never hardcoded.
 Asset paths are relative to the repo root (parent of `configs/`).
 

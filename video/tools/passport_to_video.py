@@ -33,6 +33,21 @@ def haversine_km(a, b):
     return 2 * r * math.asin(min(1.0, math.sqrt(h)))
 
 
+def label_for(region, names):
+    """Config places are keyed by display name, but names aren't unique:
+    Georgia is a country and a US state, and Washington a state and DC.
+    Keying by bare name made the second one overwrite the first one's
+    coordinates, so a later collision gets its country appended."""
+    code = region["id"]
+    if code in names:
+        return names[code]
+    name = region["name"]
+    if name in names.values():
+        name = f"{name}, {(region.get('parent') or code)[:2]}"
+    names[code] = name
+    return name
+
+
 def convert(doc, regions):
     visits = [v for v in doc.get("visits", [])
               if v.get("status") in ("visited", "lived", "transit")]
@@ -41,13 +56,14 @@ def convert(doc, regions):
     dated.sort(key=lambda v: (v["year"] * 100 + (v.get("month") or 0), v.get("order", 0)))
 
     places, legs, unknown = {}, [], []
+    names = {}  # ISO code -> label used as the config key
     prev = None
     for v in dated:
         region = regions.get(v.get("place"))
         if not region:
             unknown.append(v.get("place"))
             continue
-        name = region["name"]
+        name = label_for(region, names)
         lon, lat = region["at"]
         places[name] = {"lat": lat, "lon": lon,
                         "country": (region.get("parent") or region["id"])[:2]}

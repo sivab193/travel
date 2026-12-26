@@ -1,5 +1,5 @@
 """Engine entry: load config -> build paths -> stream frames to ffmpeg."""
-import json, math, os, subprocess
+import json, math, os, subprocess, sys, tempfile
 from collections import Counter
 
 from .geo import vec
@@ -54,14 +54,38 @@ class Engine:
                  finale_hold=0.0):
         self.cfg, self.base = load_config(config_path)
         self.legs, self.totals, self.coverage = prepare(self.cfg, self.base, fetch_routes)
-        font_fn = make_font_fn()
-        self.globe = Globe(self.cfg, self.base, font_fn)
-        self.hud = Hud(self.cfg, self.totals, font_fn)
+        self._globe = self._hud = None
         # finale_hold is extra readable hold in output seconds, after the
         # finale animation completes; deliberately not divided by speed.
         hold_frames = round(finale_hold * self.cfg["style"]["fps"])
         self.timeline = Timeline(self.legs, speed=speed,
                                  finale_hold_frames=hold_frames)
+
+    # The globe (earth texture) and HUD (fonts) are only needed to draw
+    # pixels. Building them lazily keeps --dry-run working on a fresh clone,
+    # before fetch_assets.py has been run, which is exactly when an agent
+    # wants to check legs and totals.
+    @property
+    def globe(self):
+        if self._globe is None:
+            tex = os.path.join(self.base, self.cfg["assets"]["earth_texture"])
+            if not os.path.exists(tex):
+                raise SystemExit(
+                    f"earth texture missing: {tex}\n"
+                    "fetch it once with: python3 video/tools/fetch_assets.py")
+            self._globe = Globe(self.cfg, self.base, self._font_fn())
+        return self._globe
+
+    @property
+    def hud(self):
+        if self._hud is None:
+            self._hud = Hud(self.cfg, self.totals, self._font_fn())
+        return self._hud
+
+    def _font_fn(self):
+        if not hasattr(self, "_fonts"):
+            self._fonts = make_font_fn()
+        return self._fonts
 
     def render_frame(self, fr):
         img = self.globe.draw(fr["center"], fr["R"], fr["completed"],
@@ -102,18 +126,31 @@ class Engine:
 
     def render(self, out_path):
         st = self.cfg["style"]
+        self.globe, self.hud  # fail on missing assets before ffmpeg starts
+        log = tempfile.TemporaryFile()
         proc = subprocess.Popen(
             ["ffmpeg", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
              "-s", f"{st['width']}x{st['height']}", "-r", str(st["fps"]), "-i", "-",
              "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100",
              "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "21", "-preset", "veryfast",
              "-c:a", "aac", "-shortest", out_path],
-            stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            stdin=subprocess.PIPE, stderr=log)
         n = 0
-        for fr in self.timeline.frames():
-            proc.stdin.write(self.render_frame(fr).tobytes()); n += 1
-            if n % 300 == 0:
-                print(n, flush=True)
-        proc.stdin.close(); proc.wait()
+        try:
+            for fr in self.timeline.frames():
+                proc.stdin.write(self.render_frame(fr).tobytes()); n += 1
+                if n % 300 == 0:
+                    print(n, flush=True)
+            proc.stdin.close()
+        except BrokenPipeError:
+            pass  # ffmpeg died; its log below says why
+        proc.wait()
+        # A silent ffmpeg failure used to still print "done", leaving a
+        # missing or truncated mp4 behind. Surface it instead.
+        if proc.returncode != 0:
+            log.seek(0)
+            tail = log.read().decode(errors="replace").strip().splitlines()[-15:]
+            print("\n".join(tail), file=sys.stderr)
+            raise SystemExit(f"ffmpeg failed (exit {proc.returncode}) after {n} frames")
         print(f"done {n} frames {n/st['fps']:.1f}s -> {out_path}")
         return n
