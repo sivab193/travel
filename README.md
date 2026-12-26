@@ -184,11 +184,23 @@ A static site: `npm run build` emits `dist/`. It ships configured for
 **Cloudflare Workers** static assets ([`wrangler.jsonc`](wrangler.jsonc)),
 served on the `travel.siv19.dev` custom domain.
 
-**Automatic:** [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)
-tests and builds every push and pull request, and deploys `main`. It needs two
-repository secrets (Settings → Secrets and variables → Actions):
-`CLOUDFLARE_API_TOKEN` (an API token from the "Edit Cloudflare Workers"
-template, with Zone Read on `siv19.dev`) and `CLOUDFLARE_ACCOUNT_ID`.
+**Automatic (Cloudflare Workers Builds):** the repo is connected to the
+`travel` Worker in the Cloudflare dashboard, which builds and deploys every
+push to `main`, and uploads a preview version for other branches. Settings:
+
+| Setting | Value |
+| --- | --- |
+| Git repository | `sivab193/travel` |
+| Production branch | `main` |
+| Root directory | `/` |
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` |
+| Non-production branch deploy command | `npx wrangler versions upload` |
+
+The Worker's name in the dashboard must match `name` in `wrangler.jsonc`
+(`travel`). Node comes from `.node-version`. GitHub Actions
+([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) only tests and
+builds; it never deploys, so nothing deploys twice.
 
 **By hand:**
 
@@ -202,6 +214,9 @@ Three things that are easy to get wrong:
 - **The custom domain lives in `wrangler.jsonc`.** If `travel.siv19.dev` is
   already attached to another Worker or a Pages project, remove it there first,
   or the deploy stops with "already in use".
+- **Workers, not Pages.** This is a Worker with static assets. Connecting the
+  repo as a Pages project instead would deploy a second copy and fight over
+  the domain.
 - **Node must be 20.19+.** `.node-version` pins it to 22, which Cloudflare reads
   automatically.
 - **Do not add a `_redirects` file.** The Workers assets router already serves
@@ -233,6 +248,12 @@ scripts/
 prompts/log-trips.md   agent prompt: trip list -> .travel file
 public/llms.txt        what an AI agent visiting the site should read
 video/                 travel_anim video engine (Python) + route configs
-.github/workflows/     test, build, deploy to Cloudflare Workers
+.github/workflows/     CI: test and build (Cloudflare deploys)
 AGENTS.md              repo map and invariants, for AI agents and humans
 ```
+
+## License
+
+[MIT](LICENSE). Map geometry is from [Natural Earth](https://www.naturalearthdata.com/)
+(public domain); the video engine's earth texture is NASA Blue Marble, fetched
+at render time and not redistributed here.

@@ -2,9 +2,10 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "travel",
   "compatibility_date": "2026-01-01",
-  // Serve the site on travel.siv19.dev. wrangler deploy attaches the custom
-  // domain (and its DNS record and certificate) when the siv19.dev zone is in
-  // the same Cloudflare account. workers.dev stays on as a fallback URL.
+  // Serve the site on travel.siv19.dev. Every deploy (Workers Builds or by
+  // hand) attaches the custom domain, with its DNS record and certificate,
+  // when the siv19.dev zone is in the same Cloudflare account. workers.dev
+  // stays on as a fallback URL.
   "routes": [
     { "pattern": "travel.siv19.dev", "custom_domain": true }
   ],

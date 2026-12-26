@@ -59,8 +59,9 @@ npm run video:test     # engine smoke test
 - **Prompts have one source.** `video/PROMPT.md` and
   `prompts/log-trips.md` each hold one fenced `text` block; the site copies
   that block, so edit the markdown, not the component.
-- **Deploys go through CI.** Pushing to `main` deploys travel.siv19.dev via
-  `.github/workflows/deploy.yml`; keep `npm test` and `npm run build` green.
+- **Cloudflare deploys, CI only checks.** Cloudflare Workers Builds deploys
+  `main` to travel.siv19.dev; `.github/workflows/ci.yml` tests and builds
+  and must never deploy. Keep `npm test` and `npm run build` green.
 - **ISO codes are the contract.** Places are `JP` / `IN-KL` / `US-CA`
   everywhere: storage, `.travel` files, URLs. Never key data by name.
 - **One import door.** All untrusted data (file, AI, bridge) goes through

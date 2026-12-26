@@ -182,7 +182,7 @@ python3 -m travel_anim --config configs/mine.json --out my-reel.mp4`}
         <section className="l-section l-section--last">
           <div className="l-banner">
             <div>
-              <h2>Free, open source, no restrictions</h2>
+              <h2>Free, MIT licensed, no restrictions</h2>
               <p>Read the code, run it on your own machine, and send a pull request. Contributions welcome.</p>
             </div>
             <div className="l-cta">
