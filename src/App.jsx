@@ -210,6 +210,7 @@ export default function App() {
         onToggleFilter={toggleFilter}
         onPick={pick}
         onEditProfile={() => setAskName(true)}
+        onImport={(imported) => { setDoc(imported); setSelected(null); }}
       />
 
       <main className="stage">
@@ -297,8 +298,11 @@ function NameModal({ doc, onDone, onSkip }) {
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h1>Whose passport is this?</h1>
         <p>
-          Everything you mark lives in this browser and nowhere else — no account,
-          no server, nothing uploaded. Your name just goes on the cover.
+          Save your entire travel history — lived, visited, transited, wishlist,
+          with dates and transport. Everything lives in this browser and nowhere
+          else: no account, no server, nothing uploaded. Then make your own
+          Travel Wrapped reel from the panel on the left. Your name just goes
+          on the cover.
         </p>
         <form onSubmit={(e) => { e.preventDefault(); onDone(name.trim()); }}>
           <div className="field">

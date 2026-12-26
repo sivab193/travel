@@ -1,5 +1,6 @@
 import { STATUSES, STATUS_IDS, continentBreakdown, stats } from "../../travelData.js";
 import { COUNTRIES, flagOf, regionName } from "../../regions.js";
+import Wrapped from "./Wrapped.jsx";
 
 /** Distances get long fast, so round hard — but never so hard it reads "15kkm". */
 const km = (n) => {
@@ -9,7 +10,7 @@ const km = (n) => {
 };
 
 /** The left rail: who you are, what you've covered, and the status filter. */
-export default function Rail({ doc, palette, filters, onToggleFilter, onPick, onEditProfile }) {
+export default function Rail({ doc, palette, filters, onToggleFilter, onPick, onEditProfile, onImport }) {
   const s = stats(doc);
   const breakdown = continentBreakdown(doc.visits);
 
@@ -31,6 +32,8 @@ export default function Rail({ doc, palette, filters, onToggleFilter, onPick, on
           </p>
         )}
       </section>
+
+      <Wrapped doc={doc} onImport={onImport} />
 
       <section>
         <h2>Coverage</h2>
