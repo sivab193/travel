@@ -7,6 +7,10 @@ along real routes, cumulative distance HUD, hook + finale.
 Built Dec 2026 for Sivaganesh's 2026 travel recap; lives in `video/` of
 the Passport repo. See `../AGENTS.md` for the repo-wide map.
 
+**Make your own with an AI agent:** [`PROMPT.md`](PROMPT.md) is a
+copy-paste prompt (Muse or any coding agent) that clones this repo,
+builds a config from your trip list, and renders your video.
+
 ## Quick start
 
 ```bash
@@ -16,6 +20,8 @@ python3 -m travel_anim --config configs/sivaganesh-2026.json --test-frames check
 python3 -m travel_anim --config configs/sivaganesh-2026.json \
     --out out.mp4
 # --speed 2 renders the same film at half duration (motion feel preserved)
+# --finale-hold 3 adds 3 output-seconds of static hold on the completed
+# finale totals (readable end; not scaled by --speed)
 python3 tests/test_smoke.py
 ```
 
@@ -80,6 +86,8 @@ Copy `configs/sivaganesh-2026.json` and edit:
   "title": "How far did I travel in 2026?",
   "subtitle": "40 PLACES  ·  3 COUNTRIES  ·  120 LEGS",
   "finale_tagline": "One year. Three countries. Barely travelled, apparently.",
+  "finale_url": "travel.siv19.dev",   // optional; shown as "Try it: <url>"
+                                      // pill during the --finale-hold end card
   "places": { "Hosur": {"lat": 12.74, "lon": 77.83}, "...": {} },
   "legs": [
     {"from": "Hosur", "to": "Chennai", "mode": "bus", "km": 314, "pending": false}

@@ -55,7 +55,8 @@ class Hud:
             w2 = d.textlength(label, font=f2)
             d.text((cx - w2 / 2, y + 100), label, font=f2, fill=gold)
 
-    def draw(self, img, cum, leg=None, hook=False, finale_t=None, cards=None):
+    def draw(self, img, cum, leg=None, hook=False, finale_t=None, cards=None,
+             url_alpha=0.0):
         d = ImageDraw.Draw(img, "RGBA")
         W = self.W
         if hook:
@@ -103,6 +104,18 @@ class Hud:
                 d.text((W - 100 - pw - 16, y0 + 186), "PENDING",
                        font=self.font(28, 800), fill=(8, 14, 28, a))
         if finale_t is not None:
+            if url_alpha > 0.01 and self.cfg.get("finale_url"):
+                # end-card call to action during the finale hold: large
+                # pill above the stat row, readable at story size
+                a = int(255 * max(0.0, min(1.0, url_alpha)))
+                s = "Try it: " + self.cfg["finale_url"]
+                f = self.font(46, 800)
+                tw = d.textlength(s, font=f)
+                x0 = (W - tw) / 2 - 42
+                d.rounded_rectangle([x0, 968, W - x0, 1064], radius=48,
+                                    fill=(6, 10, 22, int(220 * url_alpha)),
+                                    outline=(232, 197, 109, a), width=3)
+                d.text(((W - tw) / 2, 990), s, font=f, fill=WHITE + (a,))
             self._stat_row(d, 1120)
             y0 = 1330
             d.rounded_rectangle([70, y0, W - 70, y0 + 470], radius=30,

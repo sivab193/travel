@@ -75,11 +75,15 @@ def _smooth_series(vecs, alpha):
 
 
 class Timeline:
-    def __init__(self, legs, speed=1.0):
+    def __init__(self, legs, speed=1.0, finale_hold_frames=0):
         # speed scales every phase's frame count (2.0 = half duration);
         # smoothing time-constants and banking gain are rescaled to match,
         # so motion feel is identical, just faster.
+        # finale_hold_frames is in OUTPUT frames (not speed-scaled): extra
+        # static hold after the finale count-up/bars complete, so viewers
+        # can actually read the totals before the video ends.
         self.speed = speed
+        self.finale_hold_frames = max(0, int(finale_hold_frames))
         self.legs = legs
         self.camera = Camera(legs)
         for leg in legs:
@@ -144,7 +148,7 @@ class Timeline:
         def push(center, R, **kw):
             d = dict(center=center, R=R, completed=[], leg=None, progress=0,
                      cum=0.0, hook=False, finale_t=None, vehicle=None,
-                     vehicles=[], cards=[])
+                     vehicles=[], cards=[], finale_url_alpha=0.0)
             d.update(kw)
             raw.append(d)
 
@@ -230,6 +234,16 @@ class Timeline:
             push(c, R, completed=list(completed), cum=cum,
                  finale_t=min(1, t / 0.78), vehicles=vehicles,
                  cards=[(last, a, int(30 * (1 - a)))] if a > 0.01 else [])
+
+        # static finale hold: count-up/bars already complete (finale_t=1),
+        # camera settled on full earth; no fade-out, end on the readable
+        # totals frame so a story/reel loop point still reads cleanly.
+        for i in range(self.finale_hold_frames):
+            # site URL fades in over the first ~0.5s of the hold, then
+            # stays fully readable for the rest of the end card
+            push(vec(22, 40), 430, completed=list(completed), cum=cum,
+                 finale_t=1.0, vehicles=[], cards=[],
+                 finale_url_alpha=ease_in_out(min(1.0, (i + 1) / 15)))
 
         # one smoothed camera track for the whole film: no boundary spikes
         alpha = 1 - (1 - 0.30) ** self.speed

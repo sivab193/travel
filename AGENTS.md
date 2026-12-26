@@ -69,6 +69,11 @@ npm run video:test     # engine smoke test
 
 ## Making a video
 
+Users who want their own recap can copy the agent prompt in
+`video/PROMPT.md` (clone, config from trip list, verify, render, never
+post without approval). If you are an agent handed that prompt, this
+section plus `video/README.md` is the procedure.
+
 1. Hand-write a config in `video/configs/` (see `sivaganesh-2026.json`:
    `places` with lat/lon/country, `legs` with from/to/mode/km/pending), or
    convert a Passport export:

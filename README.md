@@ -165,6 +165,11 @@ Needs Python 3.10+, numpy, Pillow and ffmpeg. Output is silent on purpose —
 add licensed music in Instagram. Details in [`video/README.md`](video/README.md);
 repo-wide guidance for agents in [`AGENTS.md`](AGENTS.md).
 
+**Want one for your own trips?** [`video/PROMPT.md`](video/PROMPT.md) has a
+copy-paste prompt for Muse or any coding agent: paste it, add your trip
+list, and the agent clones this repo, builds your route config, and renders
+your video.
+
 ## Deploying
 
 A static site: `npm run build` emits `dist/`. It ships configured for

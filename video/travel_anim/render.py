@@ -50,13 +50,18 @@ def prepare(cfg, base, fetch_routes=False):
 
 
 class Engine:
-    def __init__(self, config_path, fetch_routes=False, speed=1.0):
+    def __init__(self, config_path, fetch_routes=False, speed=1.0,
+                 finale_hold=0.0):
         self.cfg, self.base = load_config(config_path)
         self.legs, self.totals, self.coverage = prepare(self.cfg, self.base, fetch_routes)
         font_fn = make_font_fn()
         self.globe = Globe(self.cfg, self.base, font_fn)
         self.hud = Hud(self.cfg, self.totals, font_fn)
-        self.timeline = Timeline(self.legs, speed=speed)
+        # finale_hold is extra readable hold in output seconds, after the
+        # finale animation completes; deliberately not divided by speed.
+        hold_frames = round(finale_hold * self.cfg["style"]["fps"])
+        self.timeline = Timeline(self.legs, speed=speed,
+                                 finale_hold_frames=hold_frames)
 
     def render_frame(self, fr):
         img = self.globe.draw(fr["center"], fr["R"], fr["completed"],
@@ -64,7 +69,8 @@ class Engine:
                               multicolor=fr["finale_t"] is not None,
                               vehicles=fr.get("vehicles"))
         return self.hud.draw(img, fr["cum"], fr["leg"], fr["hook"],
-                             fr["finale_t"], cards=fr.get("cards"))
+                             fr["finale_t"], cards=fr.get("cards"),
+                             url_alpha=fr.get("finale_url_alpha", 0.0))
 
     def test_frames(self, out_dir):
         os.makedirs(out_dir, exist_ok=True)

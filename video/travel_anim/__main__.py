@@ -16,9 +16,13 @@ def main(argv=None):
     p.add_argument("--dry-run", action="store_true", help="build geometry, print stats, exit")
     p.add_argument("--speed", type=float, default=1.0,
                    help="playback speed multiplier (2.0 = half duration)")
+    p.add_argument("--finale-hold", type=float, default=0.0, metavar="SECONDS",
+                   help="extra static hold on the completed finale totals, "
+                        "in output seconds (not scaled by --speed)")
     args = p.parse_args(argv)
 
-    eng = Engine(args.config, fetch_routes=args.fetch_routes, speed=args.speed)
+    eng = Engine(args.config, fetch_routes=args.fetch_routes, speed=args.speed,
+                 finale_hold=args.finale_hold)
     total, by = eng.totals
     cov = eng.coverage
     print(f"legs={len(eng.legs)} total={total:,.1f} km modes={dict(by)}")
